@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>Merry Christmas ✨</title>
+
+<style>
+html,body{
+  margin:0;
+  padding:0;
+  overflow:hidden;
+  background:#000;
+  font-family:"Segoe UI",sans-serif;
+}
+canvas{ position:fixed; inset:0; }
+
+/* ===== START ===== */
+#startBtn{
+  position:fixed; inset:0;
+  display:flex; align-items:center; justify-content:center;
+  background:radial-gradient(circle,#111,#000);
+  z-index:20;
+}
+#startBtn button{
+  padding:22px 52px;
+  font-size:26px;
+  color:white;
+  background:transparent;
+  border:1px solid rgba(255,255,255,.5);
+  border-radius:50px;
+  cursor:pointer;
+  backdrop-filter:blur(8px);
+}
+
+/* ===== POLAROID ===== */
+.polaroid{
+  position:fixed;
+  width:180px;
+  padding:12px 12px 28px;
+  background:white;
+  border-radius:6px;
+  box-shadow:0 30px 60px rgba(0,0,0,.6);
+  cursor:grab;
+  user-select:none;
+  z-index:5;
+  animation:float 6s ease-in-out infinite;
+}
+.polaroid:nth-child(odd){ animation-duration:7s; }
+@keyframes float{
+  0%,100%{ transform:translateY(0) rotate(var(--r)); }
+  50%{ transform:translateY(-12px) rotate(var(--r)); }
+}
+.polaroid img{ width:100%; border-radius:4px; }
+.polaroid span{
+  display:block;
+  margin-top:8px;
+  text-align:center;
+  font-size:14px;
+}
+.p1{ top:18%; left:7%; --r:-8deg; }
+.p2{ top:55%; right:10%; --r:6deg; }
+</style>
+</head>
+
+<body>
+
+<div id="startBtn">
+  <button>Merry Christmas P.feam 🎄</button>
+</div>
+
+<canvas id="canvas"></canvas>
+
+<div class="polaroid p1">
+  <img src="แซนตี้.jpg">
+  <span>❤️</span>
+</div>
+<div class="polaroid p2">
+  <img src="แซนตี้หนึ่ง.jpg">
+  <span>❤️</span>
+</div>
+
+<audio id="music" loop preload="auto">
+  <source src="dl.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+/* ================= CANVAS ================= */
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+
+function resize(){
+  canvas.width=innerWidth;
+  canvas.height=innerHeight;
+}
+resize(); addEventListener("resize",resize);
+
+
+
+/* ================= FIREWORKS (UPGRADED) ================= */
+let rockets=[], fireworks=[];
+const gravity=0.05;
+
+function randColor(){
+  return `hsl(${Math.random()*360},100%,65%)`;
+}
+
+function launchFirework(x){
+  rockets.push({
+    x,y:canvas.height,
+    vy:-(Math.random()*5+10),
+    life:80,
+    color:randColor()
+  });
+}
+
+function explode(x,y,color){
+  for(let l=0;l<3;l++){
+    for(let i=0;i<140;i++){
+      const a=Math.PI*2*i/140;
+      const s=Math.random()*3+2+l;
+      fireworks.push({
+        x,y,
+        vx:Math.cos(a)*s,
+        vy:Math.sin(a)*s,
+        life:100,
+        size:Math.random()*2+1,
+        color
+      });
+    }
+  }
+}
+
+function drawFireworks(){
+  ctx.globalCompositeOperation="lighter";
+  fireworks.forEach((f,i)=>{
+    f.x+=f.vx;
+    f.y+=f.vy;
+    f.vy+=gravity;
+    f.life--;
+    ctx.beginPath();
+    ctx.arc(f.x,f.y,f.size,0,Math.PI*2);
+    ctx.fillStyle=f.color.replace(")",`,${f.life/100})`).replace("hsl","hsla");
+    ctx.shadowColor=f.color;
+    ctx.shadowBlur=20;
+    ctx.fill();
+    if(f.life<=0) fireworks.splice(i,1);
+  });
+  ctx.globalCompositeOperation="source-over";
+}
+
+function drawRockets(){
+  rockets.forEach((r,i)=>{
+    r.y+=r.vy;
+    r.vy+=gravity*0.2;
+    ctx.fillStyle="rgba(255,255,255,.8)";
+    ctx.fillRect(r.x,r.y,2,14);
+    if(r.vy>=0){
+      explode(r.x,r.y,r.color);
+      rockets.splice(i,1);
+    }
+  });
+}
+
+/* ================= TREE ================= */
+const stars=[];
+for(let i=0;i<700;i++){
+  const t=i/700;
+  stars.push({
+    t,
+    a:t*Math.PI*10,
+    r:(1-t)*190,
+    x:Math.random()*canvas.width,
+    y:canvas.height,
+    o:0
+  });
+}
+
+function drawStar(x,y,r){
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.beginPath();
+  for(let i=0;i<5;i++){
+    ctx.lineTo(Math.cos((18+i*72)*Math.PI/180)*r,
+               -Math.sin((18+i*72)*Math.PI/180)*r);
+    ctx.lineTo(Math.cos((54+i*72)*Math.PI/180)*r*0.5,
+               -Math.sin((54+i*72)*Math.PI/180)*r*0.5);
+  }
+  ctx.closePath();
+  ctx.fillStyle="gold";
+  ctx.shadowBlur=50;
+  ctx.shadowColor="gold";
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawTree(){
+  const cx=canvas.width/2;
+  const base=canvas.height*.85;
+  const h=canvas.height*.65;
+
+  stars.forEach(s=>{
+    s.a+=0.006;
+    const tx=cx+Math.cos(s.a)*s.r;
+    const ty=base-s.t*h;
+    s.x+=(tx-s.x)*.04;
+    s.y+=(ty-s.y)*.04;
+    s.o+=(1-s.o)*.02;
+    ctx.fillStyle=`rgba(255,255,255,${s.o})`;
+    ctx.beginPath();
+    ctx.arc(s.x,s.y,1.2,0,Math.PI*2);
+    ctx.fill();
+  });
+  drawStar(cx,base-h-30,16);
+}
+
+/* ================= REALISTIC SNOW ================= */
+const snow=[];
+for(let i=0;i<300;i++){
+  snow.push({
+    x:Math.random()*canvas.width,
+    y:Math.random()*canvas.height,
+    r:Math.random()*2+1,
+    s:Math.random()*0.6+0.3,
+    a:Math.random()*0.5+0.2
+  });
+}
+
+function drawSnow(){
+  snow.forEach(f=>{
+    f.y+=f.s;
+    f.x+=Math.sin(f.y*0.01)*0.3;
+    if(f.y>canvas.height){ f.y=-10; f.x=Math.random()*canvas.width; }
+    ctx.beginPath();
+    ctx.arc(f.x,f.y,f.r,0,Math.PI*2);
+    ctx.fillStyle=`rgba(255,255,255,${f.a})`;
+    ctx.fill();
+  });
+}
+
+/* ================= LOOP ================= */
+function animate(){
+  ctx.fillStyle="rgba(0,0,0,.2)";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  drawTree();
+  drawSnow();
+  drawRockets();
+  drawFireworks();
+  requestAnimationFrame(animate);
+}
+
+/* ================= START ================= */
+const music=document.getElementById("music");
+document.querySelector("#startBtn button").onclick=()=>{
+  document.getElementById("startBtn").style.display="none";
+  music.play();
+  animate();
+  setInterval(()=>launchFirework(Math.random()*canvas.width),1300);
+};
+canvas.onclick=e=>launchFirework(e.clientX);
+
+/* ================= DRAG POLAROID ================= */
+document.querySelectorAll(".polaroid").forEach(p=>{
+  let ox,oy,drag=false;
+  p.onmousedown=e=>{
+    drag=true;
+    ox=e.offsetX; oy=e.offsetY;
+  };
+  document.onmousemove=e=>{
+    if(!drag) return;
+    p.style.left=e.clientX-ox+"px";
+    p.style.top=e.clientY-oy+"px";
+  };
+  document.onmouseup=()=>drag=false;
+});
+
+</script>
+</body>
+</html>
